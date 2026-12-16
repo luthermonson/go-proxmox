@@ -518,7 +518,12 @@ func TestContainerRef_Ping(t *testing.T) {
 func TestNodeRef_Status(t *testing.T) {
 	client, rec := newRefsClient(t)
 	gock.New(refsTestURI).Get("^/nodes/node1/status$").Reply(200).
-		JSON(`{"data": {"uptime": 1234, "pveversion": "pve-manager/9.0.0"}}`)
+		JSON(`{"data": {
+			"uptime": 1234, "pveversion": "pve-manager/9.0.0",
+			"memory": {"total": 8589934592, "used": 2147483648, "free": 6442450944, "available": 7000000000},
+			"boot-info": {"mode": "efi", "secureboot": 1},
+			"current-kernel": {"sysname": "Linux", "release": "6.8.12-4-pve", "version": "#1 SMP PREEMPT_DYNAMIC PMX 6.8.12-4", "machine": "x86_64"}
+		}}`)
 
 	node := client.NodeRef("node1")
 	assert.Zero(t, node.Uptime)
@@ -527,6 +532,12 @@ func TestNodeRef_Status(t *testing.T) {
 	assert.Equal(t, uint64(1234), node.Uptime)
 	assert.Equal(t, "pve-manager/9.0.0", node.PVEVersion)
 	assert.Equal(t, "node1", node.Name)
+	assert.Equal(t, uint64(7000000000), node.Memory.Available)
+	assert.Equal(t, NodeBootInfo{Mode: "efi", SecureBoot: IntOrBool(true)}, node.BootInfo)
+	assert.Equal(t, NodeKernelInfo{
+		Sysname: "Linux", Release: "6.8.12-4-pve",
+		Version: "#1 SMP PREEMPT_DYNAMIC PMX 6.8.12-4", Machine: "x86_64",
+	}, node.CurrentKernel)
 }
 
 // TestRefs_FetchAPIsUnchanged guards the other half of the contract: the
