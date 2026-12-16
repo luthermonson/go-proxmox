@@ -21,7 +21,10 @@ func Registry() []Mapping {
 	t := reflect.TypeOf
 	return []Mapping{
 		{Method: "GET", Path: "/version", Type: t(proxmox.Version{})},
-		{Method: "GET", Path: "/nodes/{node}/status", Type: t(proxmox.NodeStatus{})},
+		// Node.Status decodes /nodes/{node}/status into Node; NodeStatus is the
+		// row type of the /nodes list.
+		{Method: "GET", Path: "/nodes", Type: t(proxmox.NodeStatus{})},
+		{Method: "GET", Path: "/nodes/{node}/status", Type: t(proxmox.Node{})},
 		{Method: "GET", Path: "/nodes/{node}/dns", Type: t(proxmox.NodeDNS{})},
 		{Method: "GET", Path: "/nodes/{node}/certificates/info", Type: t(proxmox.NodeCertificate{})},
 		{Method: "GET", Path: "/nodes/{node}/disks/list", Type: t(proxmox.Disk{})},

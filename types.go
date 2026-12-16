@@ -45,10 +45,15 @@ type Session struct {
 	Ticket      string                    `json:"ticket,omitempty"`
 }
 
+// Version is the response of GET /version and GET /nodes/{node}/version.
 type Version struct {
 	Release string `json:"release"`
 	RepoID  string `json:"repoid"`
 	Version string `json:"version"`
+	// Console is the datacenter's default console viewer ("applet", "vv",
+	// "html5" or "xtermjs"). Only GET /version returns it, and only when the
+	// datacenter config sets one.
+	Console string `json:"console,omitempty"`
 }
 
 // NodeService is one row of the services list and the response shape of
@@ -889,10 +894,13 @@ type NodeMigrateAllOptions struct {
 	WithLocalDisks IntOrBool `json:"with-local-disks,omitempty"` // include local disks via storage migration
 }
 
+// Node is a PVE node. Its status fields are the response of
+// GET /nodes/{node}/status (see Node.Status); the list form of the same node
+// (GET /nodes) is NodeStatus.
 type Node struct {
 	Name       string
 	client     *Client
-	Kversion   string
+	Kversion   string // legacy single-string kernel version; CurrentKernel is the structured form
 	LoadAvg    []string
 	CPU        float64
 	RootFS     RootFS
@@ -904,6 +912,24 @@ type Node struct {
 	Ksm        Ksm
 	Uptime     uint64
 	Wait       float64
+	// BootInfo describes the firmware the node was booted through.
+	BootInfo NodeBootInfo `json:"boot-info,omitempty"`
+	// CurrentKernel describes the kernel the node is currently running.
+	CurrentKernel NodeKernelInfo `json:"current-kernel,omitempty"`
+}
+
+// NodeBootInfo is the boot-info object of GET /nodes/{node}/status.
+type NodeBootInfo struct {
+	Mode       string    `json:"mode,omitempty"`       // "efi" or "legacy-bios"
+	SecureBoot IntOrBool `json:"secureboot,omitempty"` // only meaningful when Mode is "efi"
+}
+
+// NodeKernelInfo is the current-kernel object of GET /nodes/{node}/status.
+type NodeKernelInfo struct {
+	Machine string `json:"machine,omitempty"` // hardware architecture, e.g. "x86_64"
+	Release string `json:"release,omitempty"` // kernel release, e.g. "6.8.12-4-pve"
+	Sysname string `json:"sysname,omitempty"` // kernel name, e.g. "Linux"
+	Version string `json:"version,omitempty"` // kernel version with build info
 }
 
 type VirtualMachines []*VirtualMachine
@@ -966,9 +992,10 @@ type CPUInfo struct {
 }
 
 type Memory struct {
-	Used  uint64
-	Free  uint64
-	Total uint64
+	Used      uint64
+	Free      uint64
+	Total     uint64
+	Available uint64 // bytes available for allocation; GET /nodes/{node}/status "memory" only
 }
 
 type Ksm struct {
