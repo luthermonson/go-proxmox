@@ -2877,6 +2877,7 @@ type StorageContent struct {
 	// plain string and never unmarshalled.
 	Verification *StorageContentVerification `json:"verification,omitempty"`
 	VMID         uint64                      `json:"vmid,omitempty"`
+	VType        string                      `json:"vtype,omitempty"` // VType is the volume type: vm-vol, vm-state or ct-vol.
 }
 
 // StoragePruneBackupsOptions filters which backups PreviewPruneBackups and
@@ -4195,6 +4196,7 @@ type Disk struct {
 	// back more than one OSD); OSDID holds only the first/legacy value.
 	OSDIDList []int  `json:"osdid-list,omitempty"`
 	Vendor2   string `json:"vendor2,omitempty"`
+	Transport string `json:"transport,omitempty"` // Transport is the disk bus, e.g. sata, nvme or usb.
 }
 
 // DiskSMART is the response from GET /nodes/{node}/disks/smart.

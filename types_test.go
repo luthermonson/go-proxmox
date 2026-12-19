@@ -476,3 +476,23 @@ func TestStringOrInt(t *testing.T) {
 		assert.Equal(t, test.expected, unmarshall.Value)
 	}
 }
+
+func TestDisk_TransportRoundTrips(t *testing.T) {
+	// PVE reports the disk bus in `transport`; without the field it is
+	// silently dropped on decode and re-encode.
+	var d Disk
+	require.NoError(t, json.Unmarshal([]byte(`{"devpath":"/dev/sda","type":"hdd","transport":"sata"}`), &d))
+	b, err := json.Marshal(d)
+	require.NoError(t, err)
+	assert.JSONEq(t, `{"devpath":"/dev/sda","type":"hdd","transport":"sata"}`, string(b))
+}
+
+func TestStorageContent_VTypeRoundTrips(t *testing.T) {
+	// PVE reports the volume type in `vtype`; without the field it is
+	// silently dropped on decode and re-encode.
+	var c StorageContent
+	require.NoError(t, json.Unmarshal([]byte(`{"volid":"local:100/vm-100-disk-0.raw","format":"raw","vtype":"vm-vol"}`), &c))
+	b, err := json.Marshal(c)
+	require.NoError(t, err)
+	assert.JSONEq(t, `{"volid":"local:100/vm-100-disk-0.raw","format":"raw","vtype":"vm-vol"}`, string(b))
+}
