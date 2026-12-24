@@ -5,13 +5,12 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"maps"
 	"math"
 	"regexp"
 	"strconv"
 	"strings"
 	"time"
-
-	"github.com/jinzhu/copier"
 )
 
 var (
@@ -1629,8 +1628,9 @@ func (t *Task) UnmarshalJSON(b []byte) error {
 		task.Duration = task.EndTime.Sub(task.StartTime)
 	}
 
-	c := Task(task)
-	return copier.Copy(t, &c)
+	task.client = t.client
+	*t = Task(task)
+	return nil
 }
 
 type Log map[int]string
@@ -1651,7 +1651,11 @@ func (l *Log) UnmarshalJSON(b []byte) error {
 		}
 	}
 
-	return copier.Copy(l, Log(log))
+	if *l == nil {
+		*l = make(Log, len(log))
+	}
+	maps.Copy(*l, log)
+	return nil
 }
 
 type Containers []*Container

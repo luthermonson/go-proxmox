@@ -2,6 +2,7 @@ package proxmox
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"strings"
@@ -558,4 +559,25 @@ func TestTask_Watch_TailContinuesFromStart(t *testing.T) {
 	require.NoError(t, err)
 	assert.Equal(t, watchLines(6, 8), drainWatch(t, watch))
 	assert.True(t, gock.IsDone())
+}
+
+func TestTask_UnmarshalJSON_KeepsClient(t *testing.T) {
+	client := mockClient()
+	task := &Task{client: client, Node: "node1", Status: "running"}
+
+	err := json.Unmarshal([]byte(`{"upid":"UPID:node1:1","status":"stopped","starttime":10,"endtime":15}`), task)
+	assert.Nil(t, err)
+	assert.Same(t, client, task.client)
+	assert.Equal(t, "stopped", task.Status)
+	assert.Empty(t, task.Node)
+	assert.Equal(t, 5*time.Second, task.Duration)
+}
+
+func TestLog_UnmarshalJSON_Merges(t *testing.T) {
+	var log Log
+	assert.Nil(t, json.Unmarshal([]byte(`[{"n":1,"t":"first"},{"n":2,"t":"second"}]`), &log))
+	assert.Equal(t, Log{0: "first", 1: "second"}, log)
+
+	assert.Nil(t, json.Unmarshal([]byte(`[{"n":3,"t":"third"}]`), &log))
+	assert.Equal(t, Log{0: "first", 1: "second", 2: "third"}, log)
 }
